@@ -4,8 +4,12 @@
 <meta name="claude:search" content="Caderneta de fiado para celular, em português: um caderno de contas de clientes para mercearia, bar ou salão. A pessoa cadastra clientes, anota compras fiadas e pagamentos, vê quem deve e há quantos dias, e monta a cobrança para o WhatsApp. Cabeçalho amarelo de cartaz de mercado sobre folha pautada. Também: controle de fiado, contas a receber, caderno de dívidas.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffd21f">
-<link href="https://fonts.googleapis.com/css2?family=Asap:wght@400;500;600;700&family=Passion+One:wght@400;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Fiado">
 <style>
+@font-face{font-family:Asap;font-weight:400 700;font-display:swap;src:url(asap.woff2) format("woff2")}
+@font-face{font-family:"Passion One";font-display:swap;src:url(passion-one.woff2) format("woff2")}
 :root{color-scheme:light dark;--sun:#ffd21f;--sunink:#1d1a10;--bg:light-dark(#fff,#16171b);--ink:light-dark(#1b1c22,#f1f0ea);--mut:light-dark(#5a5d69,#a9acb8);--rule:light-dark(#c9dcf2,#2b3546);--red:light-dark(#c4121f,#ff7b7b);--blue:light-dark(#1749a8,#8db8ff);--field:light-dark(#fff,#1f2127);--edge:light-dark(#8b8f9c,#666b7a);--redfill:#c4121f;--bluefill:#1749a8;--m:64px;--l:max(16px,env(safe-area-inset-left),calc(50vw - 380px));--r:max(16px,env(safe-area-inset-right),calc(50vw - 380px))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -148,7 +152,7 @@ async function open(){
     draw();
   },()=>{clearTimeout(slow);ready=false;warn('A ligação com seus dados caiu. Feche e abra a página de novo.');draw()});
 }
-const falha=e=>e?.code==='quota_exceeded'?'A caderneta está cheia. Baixe uma cópia e apague clientes antigos.':e?.code==='invalid_argument'?'Você não tem permissão para anotar nesta caderneta.':'Não salvou. Confira a internet e toque em Salvar de novo.';
+const falha=e=>store?.local?'Não salvou. O navegador está sem espaço ou não deixa guardar dados.':e?.code==='quota_exceeded'?'A caderneta está cheia. Baixe uma cópia e apague clientes antigos.':e?.code==='invalid_argument'?'Você não tem permissão para anotar nesta caderneta.':'Não salvou. Confira a internet e toque em Salvar de novo.';
 
 /* ---------- contas ---------- */
 function contas(){
@@ -206,7 +210,7 @@ const dlg={
   dCobrar(x){const c=C[x.id];if(!c)return;const L=S.config.loja||{},u=c.its.filter(i=>i.tipo!=='pago'&&i.data>=(c.velha||'')).slice(-6);
     $('texto').value=`Oi, ${c.nome.split(' ')[0]}! Tudo bem?\nSua conta${L.nome?` em ${L.nome}`:''} está em ${R(c.saldo)}.\n\nÚltimas compras:\n${u.map(i=>`${dm(i.data)} ${i.desc||'Compra'}: ${R(i.valor)}`).join('\n')}\n${L.pix?`\nPix: ${L.pix}\n`:''}\nQualquer dúvida, me chama. Obrigado!`;
     show('dCobrar',x);zap()},
-  dAjustes(){const L=S.config.loja||{};$('jLoja').value=L.nome||'';$('jPix').value=L.pix||'';$('onde').textContent=store?.local?'Os dados ficam só neste navegador. Se limpar o navegador ou trocar de celular, eles somem: baixe uma cópia de vez em quando.':'Os dados ficam guardados na sua conta e aparecem em qualquer aparelho em que você entrar.';show('dAjustes')}
+  dAjustes(){const L=S.config.loja||{};$('jLoja').value=L.nome||'';$('jPix').value=L.pix||'';$('onde').textContent=store?.local?'Funciona sem internet. Os dados ficam só neste aparelho: se limpar o navegador ou trocar de celular, eles somem. Baixe uma cópia de vez em quando.':'Os dados ficam guardados na sua conta e aparecem em qualquer aparelho em que você entrar.';show('dAjustes')}
 };
 function fica(){
   const x=cur?.ctx||{},c=C[$('quem').value],v=cents($('valor')),t=tipo(),it=x.mes&&S.meses[x.mes]?.itens?.[x.id];
@@ -269,6 +273,8 @@ async function start(d){
     for(const[i,v]of Object.entries(d.vals||{})){const e=$(i);if(e)typeof v==='boolean'?e.checked=v:e.value=v}if(cur.d==='dLanc')fica()};
   open();volta();
 }
+// site próprio: abre sem internet e pede ao navegador para não descartar os dados
+if(!window.claude&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}
 hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script></body></html>
